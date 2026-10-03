@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Games to Play</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <p class="eyebrow">SHARED GAME NIGHT LIST</p>
+      <h1>Games to Play</h1>
+      <p>Keep track of games you and your friends want to play together.</p>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="card">
+      <h2>Add a game</h2>
+      <form id="game-form">
+        <label>
+          Game title
+          <input id="title" name="title" placeholder="Example: Mario Kart 8" required maxlength="100">
+        </label>
+        <label>
+          Who wants to play it?
+          <input id="player" name="player" list="known-players" value="You" required maxlength="40">
+          <datalist id="known-players">
+            <option value="You"></option>
+            <option value="Alex"></option>
+            <option value="Jordan"></option>
+          </datalist>
+        </label>
+        <button type="submit">Add to list</button>
+        <p id="form-message" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <div>
+          <h2>Game list</h2>
+          <p id="list-summary" class="muted"></p>
+        </div>
+        <button id="refresh-button" class="button-secondary" type="button">Refresh</button>
+      </div>
+      <div class="filters" role="group" aria-label="Game filters">
+        <button class="filter active" data-filter="all" type="button">All</button>
+        <button class="filter" data-filter="unfinished" type="button">Want to play</button>
+        <button class="filter" data-filter="finished" type="button">Finished</button>
+      </div>
+      <div id="game-list" class="game-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
