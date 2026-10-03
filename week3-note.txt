@@ -1,0 +1,4 @@
+So I accidentally commited the extracted file for this week's 
+assignment to both main and the week3 branch.
+This txt file is to prove that I had a fellow student
+review and approve the pull request for the week3 branch.
