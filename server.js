@@ -1,24 +1,28 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
+const DATA_FILE = path.join(__dirname, 'games.json');
 
-let nextId = 3;
-let games = [
-  {
-    id: 1,
-    title: 'Example co-op game',
-    players: ['You', 'Alex'],
-    finished: false
-  },
-  {
-    id: 2,
-    title: 'Example single-player game',
-    players: ['Jordan'],
-    finished: true
+function loadGames() {
+  if (!fs.existsSync(DATA_FILE)) return [];
+
+  try {
+    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  } catch (error) {
+    console.error('Could not read games.json. Starting with an empty list.', error);
+    return [];
   }
-];
+}
+
+function saveGames() {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(games, null, 2));
+}
+
+let games = loadGames();
+let nextId = games.reduce((highestId, game) => Math.max(highestId, game.id), 0) + 1;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -29,10 +33,10 @@ app.get('/api/games', (req, res) => {
 
 app.post('/api/games', (req, res) => {
   const title = String(req.body.title || '').trim();
-  const player = String(req.body.player || '').trim();
+  const notes = String(req.body.notes || '').trim();
 
-  if (!title || !player) {
-    return res.status(400).json({ error: 'A game title and player name are required.' });
+  if (!title) {
+    return res.status(400).json({ error: 'A game title is required.' });
   }
 
   const existingGame = games.find(
@@ -40,27 +44,32 @@ app.post('/api/games', (req, res) => {
   );
 
   if (existingGame) {
-    if (!existingGame.players.includes(player)) existingGame.players.push(player);
     return res.status(200).json(existingGame);
   }
 
   const game = {
     id: nextId++,
     title,
-    players: [player],
-    finished: false
+    notes,
+    status: req.body.status === 'currently-playing' ? 'currently-playing' : 'want-to-play'
   };
 
   games.push(game);
+  saveGames();
   res.status(201).json(game);
 });
 
-app.patch('/api/games/:id/finished', (req, res) => {
+app.patch('/api/games/:id/status', (req, res) => {
   const game = games.find((item) => item.id === Number(req.params.id));
 
   if (!game) return res.status(404).json({ error: 'Game not found.' });
 
-  game.finished = Boolean(req.body.finished);
+  if (!['want-to-play', 'currently-playing'].includes(req.body.status)) {
+    return res.status(400).json({ error: 'Invalid game status.' });
+  }
+
+  game.status = req.body.status;
+  saveGames();
   res.json(game);
 });
 
@@ -73,6 +82,7 @@ app.delete('/api/games/:id', (req, res) => {
     return res.status(404).json({ error: 'Game not found.' });
   }
 
+  saveGames();
   res.status(204).end();
 });
 

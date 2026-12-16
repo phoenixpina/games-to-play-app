@@ -3,7 +3,7 @@ const gameList = document.querySelector('#game-list');
 const formMessage = document.querySelector('#form-message');
 const listSummary = document.querySelector('#list-summary');
 let games = [];
-let selectedFilter = 'all';
+let selectedFilter = 'want-to-play';
 
 async function loadGames() {
   const response = await fetch('/api/games');
@@ -13,12 +13,10 @@ async function loadGames() {
 
 function renderGames() {
   const visibleGames = games.filter((game) => {
-    if (selectedFilter === 'finished') return game.finished;
-    if (selectedFilter === 'unfinished') return !game.finished;
-    return true;
+    return game.status === selectedFilter;
   });
 
-  listSummary.textContent = `${games.filter((game) => !game.finished).length} still to play · ${games.filter((game) => game.finished).length} finished`;
+  listSummary.textContent = `${games.filter((game) => game.status === 'want-to-play').length} want to play · ${games.filter((game) => game.status === 'currently-playing').length} currently playing`;
   gameList.replaceChildren();
 
   if (visibleGames.length === 0) {
@@ -31,7 +29,7 @@ function renderGames() {
 
 function createGameCard(game) {
   const card = document.createElement('article');
-  card.className = `game-card ${game.finished ? 'finished' : ''}`;
+  card.className = `game-card ${game.status === 'currently-playing' ? 'currently-playing' : ''}`;
 
   const heading = document.createElement('div');
   heading.className = 'game-heading';
@@ -40,25 +38,26 @@ function createGameCard(game) {
   title.textContent = game.title;
   heading.appendChild(title);
 
-  const status = document.createElement('span');
-  status.className = 'status';
-  status.textContent = game.finished ? 'Finished' : 'Want to play';
-  heading.appendChild(status);
   card.appendChild(heading);
 
-  const players = document.createElement('p');
-  players.className = 'players';
-  players.textContent = `Players interested: ${game.players.join(', ')}`;
-  card.appendChild(players);
+  if (game.notes) {
+    const notes = document.createElement('p');
+    notes.className = 'notes';
+    notes.textContent = game.notes;
+    card.appendChild(notes);
+  }
 
   const actions = document.createElement('div');
   actions.className = 'actions';
 
-  const finishedButton = document.createElement('button');
-  finishedButton.className = 'button-secondary';
-  finishedButton.textContent = game.finished ? 'Mark as unfinished' : 'Mark finished';
-  finishedButton.addEventListener('click', () => setFinished(game.id, !game.finished));
-  actions.appendChild(finishedButton);
+  const statusButton = document.createElement('button');
+  statusButton.className = 'button-secondary';
+  statusButton.textContent = game.status === 'currently-playing' ? 'Move to Want to Play' : 'Mark Currently Playing';
+  statusButton.addEventListener('click', () => setStatus(
+    game.id,
+    game.status === 'currently-playing' ? 'want-to-play' : 'currently-playing'
+  ));
+  actions.appendChild(statusButton);
 
   const deleteButton = document.createElement('button');
   deleteButton.className = 'button-danger';
@@ -87,18 +86,15 @@ async function addGame(event) {
   }
 
   form.reset();
-  document.querySelector('#player').value = 'You';
-  formMessage.textContent = result.players.length > 1
-    ? 'Game updated with another interested player.'
-    : 'Game added.';
+  formMessage.textContent = 'Game added.';
   await loadGames();
 }
 
-async function setFinished(id, finished) {
-  await fetch(`/api/games/${id}/finished`, {
+async function setStatus(id, status) {
+  await fetch(`/api/games/${id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ finished })
+    body: JSON.stringify({ status })
   });
   await loadGames();
 }
@@ -110,7 +106,6 @@ async function deleteGame(id) {
 }
 
 form.addEventListener('submit', addGame);
-document.querySelector('#refresh-button').addEventListener('click', loadGames);
 document.querySelectorAll('.filter').forEach((button) => {
   button.addEventListener('click', () => {
     selectedFilter = button.dataset.filter;
