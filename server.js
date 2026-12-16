@@ -4,7 +4,11 @@ const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
-const DATA_FILE = path.join(__dirname, 'games.json');
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'games.json');
+
+function normalizeStatus(status) {
+  return status === 'currently-playing' ? 'currently-playing' : 'want-to-play';
+}
 
 function loadGames() {
   if (!fs.existsSync(DATA_FILE)) return [];
@@ -51,7 +55,7 @@ app.post('/api/games', (req, res) => {
     id: nextId++,
     title,
     notes,
-    status: req.body.status === 'currently-playing' ? 'currently-playing' : 'want-to-play'
+    status: normalizeStatus(req.body.status)
   };
 
   games.push(game);
@@ -86,6 +90,10 @@ app.delete('/api/games/:id', (req, res) => {
   res.status(204).end();
 });
 
-app.listen(PORT, () => {
-  console.log(`Games list running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Games list running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = { app, normalizeStatus };
