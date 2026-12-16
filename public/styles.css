@@ -15,7 +15,7 @@ body { margin: 0; }
   gap: 2rem;
   padding: 2rem 0;
 }
-
+  
 /* Banner and page introduction */
 .hero { overflow: hidden; background: #a9a9c9; }
 .hero-image {
